@@ -3,7 +3,21 @@
 {% block title %} Posts - Mini Blog {% endblock %}
 
 {% block content %}
-    <h2>All Posts</h2>
+<h2>All Posts</h2>
+
+<form method="get">
+    <input type="text" name="q" placeholder="Search blog..." value="{{ q }}">
+    <select name="category">
+        <option value="">-- All Categories --</option>
+        {% for c in categories %}
+            <option value="{{ c.id }}" {% if c.id|stringformat:"s" == selected_category %}selected{% endif %}>
+                {{ c.title }}
+            </option>
+        {% endfor %}
+    </select>
+    <button class="btn">Filter</button>
+</form>
+
 
     {% if posts %}
         <table>

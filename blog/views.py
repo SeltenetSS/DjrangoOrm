@@ -6,7 +6,7 @@ from django.contrib import messages
 from django.core.paginator import Paginator
 
 from .models import Post
-from .forms import PostForm
+from .forms import PostForm, CategoryForm
 
 # from .data import Post
 #
@@ -84,23 +84,44 @@ from .forms import PostForm
 
 from django.db.models import Q
 
+from .models import Post, Category
+
 def post_list(request):
-    q=(request.GET.get('q') or "").strip()
-    qs=Post.objects.all()
+    q = (request.GET.get('q') or "").strip()
+    category_id = request.GET.get('category')
+
+    qs = Post.objects.all()
     if q:
-        qs=qs.filter(
-            Q(title__icontains=q) | Q(content__icontains=q)
-        ).distinct()
+        qs = qs.filter(Q(title__icontains=q) | Q(content__icontains=q))
+    if category_id:
+        qs = qs.filter(category_id=int(category_id))
 
     paginator = Paginator(qs, 5)
     page_number = request.GET.get('page') or 1
-    page_obj=paginator.get_page(page_number)
+    page_obj = paginator.get_page(page_number)
+
+    categories = Category.objects.all()
 
     return render(request, 'blog/post_list.html', {
-        'page_obj':page_obj,
-        'posts':page_obj.object_list,
-        "q":q
-        })
+        'page_obj': page_obj,
+        'posts': page_obj.object_list,
+        "q": q,
+        "categories": categories,
+        "selected_category": category_id
+    })
+
+
+def category_create(request):
+    if request.method == "POST":
+        form = CategoryForm(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Category created successfully")
+            return redirect("blog:post_list")
+    else:
+        form = CategoryForm()
+    return render(request, "blog/category_form.html", {"form": form})
+
 
 def post_search(request):
     return post_list(request)
